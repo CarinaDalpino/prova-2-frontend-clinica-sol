@@ -322,6 +322,23 @@ sala 1 | total 3
 ```
 
 
+### Pergunta feita a uma IA (Kiro)
+
+O Kiro foi conectado ao servidor pelo transporte stdio (configuração no README). Ao conectar, o servidor respondeu
+`initialize` (`clinica-sol` v1.0.0) e `tools/list` com as 4 Tools. Em seguida, num chat novo:
+
+> **Pergunta:** Tem algum dermatologista na clínica Sol?
+>
+> **Resposta da IA:** Sim. A clínica Sol tem a Dra. Paula Nogueira (CRMV-SP 10003), especialista em Dermatologia.
+
+A IA escolheu a Tool **`buscar_veterinarios`**, porque a pergunta cita uma especialidade (é o que a `description` dela pede),
+e não a `listar_veterinarios`. O log do servidor MCP mostra a resposta da Tool, no formato da `buscar_veterinarios`
+(`total` e `veterinarios`; a `listar_veterinarios` devolveria `pagina` e `proxima`):
+
+```text
+{"total": 1, "veterinarios": [{"id": 3, "nome": "Dra. Paula Nogueira", "crmv": "CRMV-SP 10003", "especialidade": "Dermatologia"}]}
+```
+
 ## 10. Observabilidade
 
 O `/metrics` não é alcançável pelo navegador (Nginx responde 404):

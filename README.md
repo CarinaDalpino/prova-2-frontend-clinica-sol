@@ -85,11 +85,37 @@ TOKEN=$(curl -s -X POST http://localhost:8080/api/login -d "email=teste@exemplo.
 | Cache Redis | `docker compose run --rm nodecommand-container node _command.js cache:clear`, depois duas vezes `curl -si --cookie "auth_token=$TOKEN" http://localhost:8080/api/doctors \| grep -i x-cache` | `X-Cache: MISS` e depois `X-Cache: HIT` (também aparece o selo na tela de veterinários) |
 | MCP | `curl -s -X POST http://localhost:3003/mcp -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'` | As 4 Tools: `buscar_veterinarios`, `listar_veterinarios`, `listar_especialidades` e `ultimas_mensagens_da_sala` |
 | MCP, chamada de uma Tool | O mesmo `curl` com `-d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"buscar_veterinarios","arguments":{"q":"cardio"}}}'` | O Dr. Tiago Ferraz (Cardiologia) |
+| MCP, pergunta a uma IA | Configure o cliente MCP (veja abaixo) e pergunte "Tem algum dermatologista na clínica Sol?" | A IA chama `buscar_veterinarios` e responde "Dra. Paula Nogueira (CRMV-SP 10003), Dermatologia" |
 | Observabilidade | http://localhost:3002, menu Dashboards, pasta "Clínica Sol", painel "Clínica Sol · Observabilidade" (navegue pelo site para gerar tráfego) | Gráficos com requisições por rota, taxa de erro, taxa de acerto do cache, latência e Jobs despachados |
 | `/metrics` fechado | `curl -i http://localhost:8080/api/metrics` | `404`. Só o Prometheus coleta, pela rede de dados. |
 | Testes e tipos | `docker compose run --rm nodecommand-container node --test` e `docker compose run --rm nodecommand-container npx tsc --noEmit` | Testes passando e `tsc` sem nenhum erro |
 
 Evidências com as saídas reais de cada item: [docs/evidencias.md](docs/evidencias.md).
+
+### Conectar uma IA ao MCP
+
+Pela rede (`http://localhost:3003/mcp`), em clientes que aceitam `url`:
+
+```json
+{ "mcpServers": { "clinica-sol": { "url": "http://localhost:3003/mcp" } } }
+```
+
+Pelo processo (stdio), que funciona em qualquer cliente. No Windows com o projeto dentro do WSL (foi assim no teste com o Kiro):
+
+```json
+{
+  "mcpServers": {
+    "clinica-sol": {
+      "command": "wsl.exe",
+      "args": ["-d", "Ubuntu", "--cd", "/CAMINHO/DO/PROJETO",
+               "docker", "compose", "run", "--rm", "-T",
+               "--entrypoint", "node", "nodecommand-container", "_mcp.js", "--transport=stdio"]
+    }
+  }
+}
+```
+
+No Linux ou macOS, use `"command": "docker"` com os mesmos argumentos a partir de `"compose"` e rode o cliente dentro da pasta do projeto.
 
 ## Comandos úteis
 
@@ -134,7 +160,6 @@ Cada entrypoint carrega a sua unidade por um loader (`loadEvents`, `loadJobs`, `
 
 ## O que não ficou pronto
 
-- **Pergunta feita a uma IA usando o MCP.** O servidor MCP está pronto e testado por `curl`, mas ainda não há o registro de uma IA escolhendo a Tool certa. Para testar, configure o cliente MCP (Kiro, Claude Desktop, Cursor...) com `{"mcpServers":{"clinica-sol":{"url":"http://localhost:3003/mcp"}}}` e pergunte, por exemplo, "tem algum dermatologista na clínica?".
 - **Métricas dos workers.** O Prometheus coleta o `nodeweb` e o `nodewebsocket`. Os workers não expõem `/metrics` (os Jobs despachados são contados por quem despacha).
 - **Sem perfis de acesso.** Qualquer tutor logado pode cadastrar, editar e excluir veterinários e especialidades (é o CRUD da view V6). O MCP não tem login e por isso só escuta no `127.0.0.1`.
 - **O índice do Elasticsearch é eventual.** Depois de criar ou editar um veterinário, a busca leva cerca de 1 segundo para refletir a mudança, porque quem indexa é o worker.
