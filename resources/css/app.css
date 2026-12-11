@@ -84,3 +84,25 @@ input:focus { outline: 2px solid var(--sun); border-color: var(--sun); }
 .badge { font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 999px; color: #fff; }
 .badge-hit { background: var(--ok); }
 .badge-miss { background: var(--muted); }
+
+h2 { margin: 0 0 0.5rem; font-size: 1.1rem; }
+.narrow { max-width: 560px; }
+.container > .card, .container > .table { margin-bottom: 1.25rem; }
+
+.form { display: flex; flex-direction: column; gap: 0.9rem; }
+.form label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; }
+.form-inline { max-width: 560px; }
+.actions { display: flex; gap: 0.5rem; }
+td.actions { display: table-cell; white-space: nowrap; }
+td.actions .button { margin-right: 0.4rem; padding: 0.3rem 0.7rem; font-size: 0.85rem; }
+
+.button-danger { background: var(--card); color: var(--danger); border: 1px solid var(--danger); }
+.status-success { background: #dcfce7; color: var(--ok); }
+
+.picture { max-width: 220px; max-height: 220px; border-radius: 0.75rem; border: 1px solid var(--line); display: block; }
+figure { margin: 0; }
+
+.checklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; }
+.checklist label { flex-direction: row; align-items: center; gap: 0.75rem; padding: 0.5rem; border-radius: 0.5rem; cursor: pointer; font-size: 1rem; }
+.checklist label:hover { background: #fef3c7; }
+.checklist .muted { margin-left: auto; font-size: 0.85rem; }

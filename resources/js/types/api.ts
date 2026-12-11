@@ -17,3 +17,8 @@ export type LoginResponse = {
     token: string
     expires_in: number
 }
+
+export type AddDoctorsResult = {
+    added: number[]
+    ignored: number[]
+}
