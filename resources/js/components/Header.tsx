@@ -1,0 +1,32 @@
+import { clearAuthCookie } from '../utils/cookie'
+
+type NavLink = { href: string; label: string }
+
+const links: NavLink[] = [
+    { href: '/doctors', label: 'Veterinários' }
+]
+
+export const Header = () => {
+    const currentPath = window.location.pathname
+
+    const handleLogout = () => {
+        clearAuthCookie()
+        window.location.href = '/login'
+    }
+
+    return (
+        <header className="header">
+            <a className="header-brand" href="/doctors">Clínica Veterinária Sol</a>
+            <nav className="header-nav">
+                {links.map(({ href, label }) => (
+                    <a key={href} href={href} className={currentPath === href ? 'is-active' : ''}>
+                        {label}
+                    </a>
+                ))}
+            </nav>
+            <button type="button" className="button button-secondary" onClick={handleLogout}>
+                Sair
+            </button>
+        </header>
+    )
+}
