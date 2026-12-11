@@ -10,13 +10,13 @@ export default (() => {
     });
 
 
-    let connection = null;
+    const state = { connection: null };
 
 
     const connect = () => {
 
-        if (!connection) {
-            connection = new Pool({
+        if (!state.connection) {
+            state.connection = new Pool({
                 host: process.env.POSTGRES_HOST,
                 database: process.env.POSTGRES_DB,
                 port: Number(process.env.POSTGRES_PORT),
@@ -25,7 +25,7 @@ export default (() => {
             });
         }
 
-        return connection;
+        return state.connection;
     }
 
     return {
@@ -33,9 +33,10 @@ export default (() => {
             return connect().query(sql, params);
         },
         close: async () => {
-            if (connection) {
+            if (state.connection) {
+                const { connection } = state;
+                state.connection = null;
                 await connection.end();
-                connection = null;
             }
         }
     }

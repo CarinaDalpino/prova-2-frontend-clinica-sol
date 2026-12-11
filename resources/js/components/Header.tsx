@@ -4,6 +4,7 @@ type NavLink = { href: string; label: string }
 
 const links: NavLink[] = [
     { href: '/doctors', label: 'Veterinários' },
+    { href: '/search', label: 'Busca' },
     { href: '/my-doctors', label: 'Meus veterinários' },
     { href: '/pets', label: 'Meus pets' },
     { href: '/specialties', label: 'Especialidades' },

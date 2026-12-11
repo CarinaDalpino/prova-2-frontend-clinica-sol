@@ -1,4 +1,6 @@
 import SpecialtyModel from "../Models/SpecialtyModel.js"
+import DoctorModel from "../Models/DoctorModel.js"
+import DoctorIndexService from "./DoctorIndexService.js"
 import { getPagination, buildPaginated } from "../../utils/pagination.js"
 
 const SpecialtyService = {
@@ -27,6 +29,9 @@ const SpecialtyService = {
         }
         specialty.name = name
         await specialty.save()
+        // o nome da especialidade está no índice dos veterinários dela
+        const doctors = await DoctorModel.findAll({ where: { id_specialty: specialty.id }, attributes: ["id"] })
+        await DoctorIndexService.dispatchSyncMany(doctors.map((doctor) => doctor.id))
         return specialty
     },
 

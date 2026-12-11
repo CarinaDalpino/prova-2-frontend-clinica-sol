@@ -9,6 +9,7 @@ import Return404Controller from '../app/Http/Controllers/Return404Controller.js'
 import meRouter from './apis/meRouter.js';
 import specialtyRouter from './apis/specialtyRouter.js';
 import doctorRouter from './apis/doctorRouter.js';
+import searchRouter from './apis/searchRouter.js';
 import CreateUserController from '../app/Http/Controllers/UserApi/CreateUserController.js';
 import fileUpload from 'express-fileupload';
 import swaggerUi from 'swagger-ui-express';
@@ -66,6 +67,9 @@ router.use("/specialties", AuthMiddleware, specialtyRouter);
 
 /** Router para veterinários */
 router.use("/doctors", AuthMiddleware, doctorRouter);
+
+/** Busca no Elasticsearch */
+router.use("/search", AuthMiddleware, searchRouter);
 
 /**
  * Fallback 404 para requisições não encontradas
