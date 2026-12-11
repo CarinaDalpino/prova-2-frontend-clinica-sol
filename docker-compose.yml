@@ -1,49 +1,43 @@
+# Duas redes:
+#   edge-network = fronteira (o que o navegador alcança)
+#   data-network = dados e trabalho (nada daqui é alcançado de fora)
+# O Node que fala com as duas é a ponte.
+
 services:
-
-  #NODE WEB
-  nodeweb-container:
+  # ---------- COMPILADOR DO VITE (escreve o public-volume) ----------
+  nodevitecompiler-container:
     build:
       context: .
-      dockerfile: docker/node-web/Dockerfile
-    env_file: 
-      - .env
-      - .env.docker
+      dockerfile: docker/node/Dockerfile
+    command: npx vite build --watch
     volumes:
       - .:/app
-      - nodemodules13-volume:/app/node_modules
-    depends_on:
-      - postgres-container
-    environment:
-      POSTGRES_HOST: postgres_host
-      POSTGRES_PORT: 5432
+      - nodemodules-volume:/app/node_modules
+      - public-volume:/app/public          # o Vite ESCREVE o build aqui
+    network_mode: none                     # fora das duas redes: só compila
+    healthcheck:
+      test: ["CMD", "test", "-f", "/app/public/login.html"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
     restart: unless-stopped
-    networks:
-      app-network:
-        aliases:
-            - nodeweb_host
 
-  #NODE COMMAND
-  nodecommand-container:
+  # ---------- VITE EM MODO DESENVOLVIMENTO (HMR) · só com --profile dev ----------
+  nodevitedev-container:
+    profiles: ["dev"]
     build:
       context: .
-      dockerfile: docker/node-command/Dockerfile
-    env_file: 
-      - .env
-      - .env.docker
+      dockerfile: docker/node/Dockerfile
+    command: npx vite --host 0.0.0.0
+    ports:
+      - "5173:5173"                        # só no perfil dev (justificado no README)
     volumes:
       - .:/app
-      - nodemodules13-volume:/app/node_modules
-    depends_on:
-      - postgres-container
-    environment:
-      POSTGRES_HOST: postgres_host
-      POSTGRES_PORT: 5432
+      - nodemodules-volume:/app/node_modules
     networks:
-      app-network:
-        aliases:
-            - nodecommand_host
+      - edge-network
 
-  #NGINX
+  # ---------- NGINX (lê o public-volume) ----------
   nginx-container:
     build:
       context: .
@@ -51,37 +45,97 @@ services:
     ports:
       - "8080:80"
     volumes:
-      - ./public:/var/www/public
+      - public-volume:/var/www/public:ro   # o Nginx LÊ o mesmo volume
     depends_on:
-      - nodeweb-container
+      nodevitecompiler-container:
+        condition: service_healthy
+      nodeweb-container:
+        condition: service_started
+    restart: unless-stopped
     networks:
-      - app-network
+      - edge-network
 
-  #POSTGRES
+  # ---------- NODE WEB (ponte: fronteira + dados) ----------
+  nodeweb-container:
+    build:
+      context: .
+      dockerfile: docker/node/Dockerfile
+    command: node _web.js
+    env_file:
+      - .env
+      - .env.docker
+    environment:
+      POSTGRES_HOST: postgres_host
+      POSTGRES_PORT: 5432
+    volumes:
+      - .:/app
+      - nodemodules-volume:/app/node_modules
+      - storage-volume:/app/storage        # imagens enviadas
+    depends_on:
+      postgres-container:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      edge-network:
+        aliases:
+          - nodeweb_host
+      data-network:
+
+  # ---------- NODE COMMAND (efêmero: docker compose run --rm) ----------
+  nodecommand-container:
+    profiles: ["tools"]
+    build:
+      context: .
+      dockerfile: docker/node/Dockerfile
+    command: node _command.js
+    env_file:
+      - .env
+      - .env.docker
+    environment:
+      POSTGRES_HOST: postgres_host
+      POSTGRES_PORT: 5432
+    volumes:
+      - .:/app
+      - nodemodules-volume:/app/node_modules
+      - storage-volume:/app/storage
+    depends_on:
+      postgres-container:
+        condition: service_healthy
+    networks:
+      - data-network
+
+  # ---------- POSTGRES (só data-network, sem ports) ----------
   postgres-container:
     image: postgres:18
     restart: unless-stopped
     env_file:
-      - ./.env
+      - .env
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
       TZ: America/Sao_Paulo
-    ports:
-      - "${POSTGRES_PORT}:5432"
     volumes:
-      - postgres13-volume:/var/lib/postgresql
+      - postgres-volume:/var/lib/postgresql
       - ./docker/postgres/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
     networks:
-      app-network:
+      data-network:
         aliases:
           - postgres_host
 
 networks:
-  app-network:
+  edge-network:
+    driver: bridge
+  data-network:
     driver: bridge
 
 volumes:
-  postgres13-volume:
-  nodemodules13-volume:
+  public-volume:
+  storage-volume:
+  postgres-volume:
+  nodemodules-volume:

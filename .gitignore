@@ -1,4 +1,7 @@
 /node_modules
 .env
-/public/*
-!/public/.gitkeep
+/public
+/storage/doctors/*
+/storage/users/*
+!/storage/doctors/.gitkeep
+!/storage/users/.gitkeep
