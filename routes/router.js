@@ -5,10 +5,6 @@
 
 import { Router } from 'express';
 import express from 'express';
-import path from 'path';
-import CONSTANTS from '../bootstrap/config.js';
-import ListFilesController from '../app/Http/Controllers/ListFilesController.js';
-import GetFileController from '../app/Http/Controllers/GetFileController.js';
 import Return404Controller from '../app/Http/Controllers/Return404Controller.js';
 import userRouter from './apis/userRouter.js';
 import specialtyRouter from './apis/specialtyRouter.js';
@@ -39,25 +35,6 @@ router.use(express.urlencoded({ extended: true }));
  * Adiciona suporte a multipart/form-data para envio de arquivos
  */
 router.use(fileUpload());
-
-/**
- * Rota para obter um arquivo específico
- * GET /arquivo?file=nome_do_arquivo
- */
-router.get("/arquivo", GetFileController);
-
-/**
- * Rota raiz que lista todos os arquivos disponíveis na pasta 'public'
- * GET /
- */
-router.get('/', ListFilesController);
-
-/**
- * Middleware para servir arquivos estáticos da pasta 'public'
- * Qualquer arquivo em public/ será acessível diretamente
- * Ex: public/teste.css será acessível em /teste.css
- */
-router.use(express.static(path.join(CONSTANTS.DIR, 'public')));
 
 /**
  * Rota de documentação Swagger

@@ -2,8 +2,9 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import postgres from '../../database/connections/postgres.js'
 import { ensureMigrationsTable } from '../../utils/migrationUtils.js'
+import { createCommand } from '../../utils/command.js'
 
-export default {
+export default createCommand({
     name: 'migrate:rollback',
     description: 'Desfaz a última migration executada',
 
@@ -70,4 +71,4 @@ export default {
 
         await postgres.close()
     },
-}
+})

@@ -3,8 +3,9 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import postgres from '../../database/connections/postgres.js'
 import { ensureMigrationsTable, getExecutedMigrations } from '../../utils/migrationUtils.js'
+import { createCommand } from '../../utils/command.js'
 
-export default {
+export default createCommand({
     name: 'migrate',
     description: 'Executa as migrations pendentes',
 
@@ -71,5 +72,4 @@ export default {
 
         await postgres.close();
     },
-}
-
+})

@@ -2,8 +2,9 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import postgres from '../../database/connections/postgres.js'
+import { createCommand } from '../../utils/command.js'
 
-export default {
+export default createCommand({
     name: 'list-tables',
     description: 'Lista as tabelas do banco de dados',
 
@@ -19,4 +20,4 @@ export default {
         })
         await postgres.close()
     }
-}
+})

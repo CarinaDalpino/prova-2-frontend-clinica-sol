@@ -1,8 +1,9 @@
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import postgres from '../../database/connections/postgres.js'
+import { createCommand } from '../../utils/command.js'
 
-export default {
+export default createCommand({
     name: 'seed',
     description: 'Popula o banco com dados de exemplo',
 
@@ -28,4 +29,4 @@ export default {
             await postgres.close()
         }
     }
-}
+})
