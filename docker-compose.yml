@@ -61,6 +61,8 @@ services:
         condition: service_healthy
       nodeweb-container:
         condition: service_started
+      nodewebsocket-container:
+        condition: service_started
     restart: unless-stopped
     networks:
       - edge-network
@@ -91,6 +93,33 @@ services:
       edge-network:
         aliases:
           - nodeweb_host
+      data-network:
+
+  # ---------- NODE WEBSOCKET (ponte: fronteira + dados) ----------
+  nodewebsocket-container:
+    build:
+      context: .
+      dockerfile: docker/node/Dockerfile
+    command: node _websocket.js --exchange=notifications --port=3001
+    env_file:
+      - .env
+      - .env.docker
+    environment: *node-environment
+    volumes:
+      - .:/app
+      - nodemodules-volume:/app/node_modules
+    depends_on:
+      postgres-container:
+        condition: service_healthy
+      rabbitmq-container:
+        condition: service_healthy
+      redis-container:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      edge-network:
+        aliases:
+          - nodewebsocket_host
       data-network:
 
   # ---------- NODE COMMAND (efêmero: docker compose run --rm) ----------
@@ -135,6 +164,28 @@ services:
       rabbitmq-container:
         condition: service_healthy
       elasticsearch-container:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - data-network
+
+  # ---------- WORKER save-message (só data-network): executa o SaveMessageJob ----------
+  nodeworkersavemessage-container:
+    build:
+      context: .
+      dockerfile: docker/node/Dockerfile
+    command: node _worker.js --queue=save-message
+    env_file:
+      - .env
+      - .env.docker
+    environment: *node-environment
+    volumes:
+      - .:/app
+      - nodemodules-volume:/app/node_modules
+    depends_on:
+      postgres-container:
+        condition: service_healthy
+      rabbitmq-container:
         condition: service_healthy
     restart: unless-stopped
     networks:

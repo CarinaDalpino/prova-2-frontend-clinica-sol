@@ -66,6 +66,34 @@ export default (() => {
         return ch
     }
 
+    // fanout: copia a mensagem para TODAS as filas ligadas ao exchange (uma por servidor websocket)
+    const assertExchange = async (exchange) => {
+        const ch = await createChannel()
+        await ch.assertExchange(exchange, 'fanout', { durable: false })
+        return ch
+    }
+
+    // Produtor: publica no exchange. Quem entrega ao navegador é o servidor websocket, não quem publica.
+    const notify = async (exchange, event, payload) => {
+        const ch = await assertExchange(exchange)
+        const buffer = Buffer.from(JSON.stringify({ event, payload }))
+        return ch.publish(exchange, '', buffer)
+    }
+
+    // Consumidor: cria uma fila DINÂMICA só deste processo (nome vazio, exclusive) e a liga ao exchange
+    const subscribe = async (exchange, onNotification) => {
+        const ch = await assertExchange(exchange)
+        const { queue } = await ch.assertQueue('', { exclusive: true })
+        await ch.bindQueue(queue, exchange, '')
+        return ch.consume(queue, (msg) => {
+            if (!msg) {
+                return
+            }
+            const { event, payload } = JSON.parse(msg.content.toString())
+            onNotification(event, payload)
+        }, { noAck: true })
+    }
+
     // mensagem persistente numa fila durável: sobrevive a reiniciar o RabbitMQ
     const publish = async (queue, message) => {
         const ch = await assertQueue(queue)
@@ -107,5 +135,5 @@ export default (() => {
         }
     }
 
-    return { connect, isConnected, createChannel, assertQueue, publish, consume, close }
+    return { connect, isConnected, createChannel, assertQueue, assertExchange, notify, subscribe, publish, consume, close }
 })()

@@ -40,6 +40,11 @@ const pets = [
     { userEmail: 'bruno.lima@example.com', name: 'Nina', species: 'Coelho', breed: null }
 ]
 
+const messages = [
+    { crmv: 'CRMV-SP 10001', userEmail: 'alice.souza@example.com', text: 'Bom dia, doutora! O Bidu voltou a tossir.' },
+    { crmv: 'CRMV-SP 10001', userEmail: 'teste@exemplo.com', text: 'Olá! A Mia também está menos animada hoje.' }
+]
+
 export default async function seed(postgres) {
     for (const user of users) {
         const hashedPassword = await bcrypt.hash(user.password, 10)
@@ -114,6 +119,22 @@ export default async function seed(postgres) {
                SELECT 1 FROM pets WHERE id_user = $1 AND name = $2
              )`,
             [userResult.rows[0].id, pet.name, pet.species, pet.breed]
+        )
+    }
+
+    for (const entry of messages) {
+        const userResult = await postgres.query('SELECT id FROM users WHERE email = $1', [entry.userEmail])
+        const doctorResult = await postgres.query('SELECT id FROM doctors WHERE crmv = $1', [entry.crmv])
+        if (userResult.rows.length === 0 || doctorResult.rows.length === 0) {
+            throw new Error(`Mensagem de exemplo sem usuário ou veterinário: ${entry.userEmail} / ${entry.crmv}`)
+        }
+        await postgres.query(
+            `INSERT INTO messages (id_doctor, id_user, text, created_at)
+             SELECT $1, $2, $3, NOW()
+             WHERE NOT EXISTS (
+               SELECT 1 FROM messages WHERE id_doctor = $1 AND id_user = $2 AND text = $3
+             )`,
+            [doctorResult.rows[0].id, userResult.rows[0].id, entry.text]
         )
     }
 }

@@ -4,6 +4,7 @@ import UpdateMeController from '../../app/Http/Controllers/MeApi/UpdateMeControl
 import DeleteMeController from '../../app/Http/Controllers/MeApi/DeleteMeController.js'
 import UploadMyPictureController from '../../app/Http/Controllers/MeApi/UploadMyPictureController.js'
 import GetMyPictureController from '../../app/Http/Controllers/MeApi/GetMyPictureController.js'
+import ListRoomMessagesController from '../../app/Http/Controllers/MeApi/ListRoomMessagesController.js'
 import ListMyDoctorsController from '../../app/Http/Controllers/MeApi/ListMyDoctorsController.js'
 import AddMyDoctorsController from '../../app/Http/Controllers/MeApi/AddMyDoctorsController.js'
 import RemoveMyDoctorController from '../../app/Http/Controllers/MeApi/RemoveMyDoctorController.js'
@@ -27,6 +28,7 @@ export default (() => {
     router.get('/doctors', ListMyDoctorsController)
     router.post('/doctors', AddMyDoctorsController)
     router.delete('/doctors/:id', RemoveMyDoctorController)
+    router.get('/doctors/:id/messages', ListRoomMessagesController)
 
     router.get('/pets', ListMyPetsController)
     router.post('/pets', CreateMyPetController)
