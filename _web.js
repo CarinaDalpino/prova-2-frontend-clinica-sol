@@ -3,9 +3,13 @@ import chalk from 'chalk';
 
 import router from './routes/router.js';
 import app from "./bootstrap/app.js";
+import redis from './database/connections/redis.js';
 
 /** Inicializador */
 app();
+
+/** Cache: conecta ao Redis em segundo plano (se cair, a API segue sem cache) */
+redis.start();
 
 /** */
 /** Iniciar roteador */

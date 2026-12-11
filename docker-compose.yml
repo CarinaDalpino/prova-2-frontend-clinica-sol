@@ -10,6 +10,8 @@ x-node-environment: &node-environment
   RABBITMQ_PORT: 5672
   ELASTIC_HOST: elasticsearch_host
   ELASTIC_PORT: 9200
+  REDIS_HOST: redis_host
+  REDIS_PORT: 6379
 
 services:
   # ---------- COMPILADOR DO VITE (escreve o public-volume) ----------
@@ -81,6 +83,8 @@ services:
       postgres-container:
         condition: service_healthy
       rabbitmq-container:
+        condition: service_healthy
+      redis-container:
         condition: service_healthy
     restart: unless-stopped
     networks:
@@ -180,6 +184,21 @@ services:
       data-network:
         aliases:
           - rabbitmq_host
+
+  # ---------- REDIS (cache; só data-network, sem ports) ----------
+  redis-container:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: redis-server --save "" --appendonly no   # cache descartável: não precisa de disco
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    networks:
+      data-network:
+        aliases:
+          - redis_host
 
   # ---------- ELASTICSEARCH (só data-network, sem ports) ----------
   elasticsearch-container:

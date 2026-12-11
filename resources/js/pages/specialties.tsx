@@ -104,7 +104,14 @@ const SpecialtiesPage = () => {
         <>
             <Header />
             <main className="container">
-                <h1>Especialidades</h1>
+                <div className="page-title">
+                    <h1>Especialidades</h1>
+                    {data?.cache && (
+                        <span className={`badge badge-${data.cache.toLowerCase()}`} title="Cache Redis (X-Cache)">
+                            {data.cache}
+                        </span>
+                    )}
+                </div>
                 <form className="card form form-inline" onSubmit={handleSubmit} noValidate>
                     <h2>{editingId === null ? 'Nova especialidade' : 'Editar especialidade'}</h2>
                     <label>

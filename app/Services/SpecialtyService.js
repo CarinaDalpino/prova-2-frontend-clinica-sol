@@ -1,6 +1,7 @@
 import SpecialtyModel from "../Models/SpecialtyModel.js"
 import DoctorModel from "../Models/DoctorModel.js"
 import DoctorIndexService from "./DoctorIndexService.js"
+import CacheService from "./CacheService.js"
 import { getPagination, buildPaginated } from "../../utils/pagination.js"
 
 const SpecialtyService = {
@@ -19,7 +20,9 @@ const SpecialtyService = {
     },
 
     async create({ name }) {
-        return SpecialtyModel.create({ name })
+        const specialty = await SpecialtyModel.create({ name })
+        await CacheService.invalidate("specialties")
+        return specialty
     },
 
     async update(id, { name }) {
@@ -29,6 +32,9 @@ const SpecialtyService = {
         }
         specialty.name = name
         await specialty.save()
+        // a listagem de veterinários mostra o nome da especialidade
+        await CacheService.invalidate("specialties")
+        await CacheService.invalidate("doctors")
         // o nome da especialidade está no índice dos veterinários dela
         const doctors = await DoctorModel.findAll({ where: { id_specialty: specialty.id }, attributes: ["id"] })
         await DoctorIndexService.dispatchSyncMany(doctors.map((doctor) => doctor.id))
@@ -41,6 +47,7 @@ const SpecialtyService = {
             return false
         }
         await specialty.destroy()
+        await CacheService.invalidate("specialties")
         return true
     }
 }
