@@ -1,8 +1,8 @@
 import UserService from "../../../Services/UserService.js"
 
-export default async function GetUserController(request, response) {
+export default async function GetMeController(request, response) {
     try {
-        const user = await UserService.find(request.params.id)
+        const user = await UserService.find(request.userId)
         if (!user) {
             return response.status(404).json({ error: "User not found" })
         }

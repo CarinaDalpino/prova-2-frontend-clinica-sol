@@ -3,6 +3,7 @@ import SpecialtyModel from "../app/Models/SpecialtyModel.js"
 import DoctorModel from "../app/Models/DoctorModel.js"
 import DoctorUserModel from "../app/Models/DoctorUserModel.js"
 import MessageModel from "../app/Models/MessageModel.js"
+import PetModel from "../app/Models/PetModel.js"
 
 export default function initRelations() {
     /** 1xN: especialidade -> veterinários */
@@ -27,6 +28,16 @@ export default function initRelations() {
         foreignKey: "id_doctor",
         otherKey: "id_user",
         as: "users"
+    })
+
+    /** 1xN: tutor -> pets */
+    UserModel.hasMany(PetModel, {
+        foreignKey: "id_user",
+        as: "pets"
+    })
+    PetModel.belongsTo(UserModel, {
+        foreignKey: "id_user",
+        as: "user"
     })
 
     /** Mensagens do chat: cada sala é um veterinário */

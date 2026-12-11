@@ -6,7 +6,7 @@
 import { Router } from 'express';
 import express from 'express';
 import Return404Controller from '../app/Http/Controllers/Return404Controller.js';
-import userRouter from './apis/userRouter.js';
+import meRouter from './apis/meRouter.js';
 import specialtyRouter from './apis/specialtyRouter.js';
 import doctorRouter from './apis/doctorRouter.js';
 import CreateUserController from '../app/Http/Controllers/UserApi/CreateUserController.js';
@@ -14,6 +14,7 @@ import fileUpload from 'express-fileupload';
 import swaggerUi from 'swagger-ui-express';
 import LoginController from '../app/Http/Controllers/LoginController.js';
 import AuthMiddleware from '../app/Http/Middlewares/AuthMiddleware.js';
+import ParseCookiesMiddleware from '../app/Http/Middlewares/ParseCookiesMiddleware.js';
 import SwaggerDoc from '../app/Http/SwaggerDoc.js';
 
 const router = Router();
@@ -36,6 +37,9 @@ router.use(express.urlencoded({ extended: true }));
  */
 router.use(fileUpload());
 
+/** Lê o cabeçalho Cookie (auth_token) */
+router.use(ParseCookiesMiddleware);
+
 /**
  * Rota de documentação Swagger
  * Usa swagger-ui-express com o spec gerado pelo DocSwaggerController.
@@ -54,8 +58,8 @@ router.post('/login', LoginController);
 /** Cadastro público (sem token) */
 router.post('/users', CreateUserController);
 
-/** Router para usuários */
-router.use("/users", AuthMiddleware, userRouter);
+/** API Contextual: tudo do usuário logado, pelo token do cookie */
+router.use("/me", AuthMiddleware, meRouter);
 
 /** Router para especialidades */
 router.use("/specialties", AuthMiddleware, specialtyRouter);

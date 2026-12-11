@@ -1,12 +1,12 @@
 import UserService from "../../../Services/UserService.js"
 
-export default async function UpdateUserController(request, response) {
+export default async function UpdateMeController(request, response) {
     try {
         const { name, email, password } = request.body
         if (!name || !email) {
             return response.status(400).json({ error: "Name and email are required" })
         }
-        const user = await UserService.update(request.params.id, { name, email, password })
+        const user = await UserService.update(request.userId, { name, email, password })
         if (!user) {
             return response.status(404).json({ error: "User not found" })
         }

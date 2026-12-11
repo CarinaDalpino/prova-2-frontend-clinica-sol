@@ -38,6 +38,16 @@ const DoctorService = {
         return DoctorModel.findByPk(id, { include })
     },
 
+    async setPicture(id, fileName) {
+        const doctor = await DoctorModel.findByPk(id)
+        if (!doctor) {
+            return null
+        }
+        doctor.picture = fileName
+        await doctor.save()
+        return DoctorModel.findByPk(id, { include })
+    },
+
     async remove(id) {
         const doctor = await DoctorModel.findByPk(id)
         if (!doctor) {

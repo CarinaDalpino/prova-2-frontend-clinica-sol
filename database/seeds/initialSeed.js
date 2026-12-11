@@ -33,6 +33,13 @@ const userDoctors = [
     { userEmail: 'carla.mendes@example.com', crmv: 'CRMV-SP 10005' }
 ]
 
+const pets = [
+    { userEmail: 'teste@exemplo.com', name: 'Thor', species: 'Cão', breed: 'Labrador' },
+    { userEmail: 'teste@exemplo.com', name: 'Mia', species: 'Gato', breed: 'Siamês' },
+    { userEmail: 'alice.souza@example.com', name: 'Bidu', species: 'Cão', breed: 'Poodle' },
+    { userEmail: 'bruno.lima@example.com', name: 'Nina', species: 'Coelho', breed: null }
+]
+
 export default async function seed(postgres) {
     for (const user of users) {
         const hashedPassword = await bcrypt.hash(user.password, 10)
@@ -89,6 +96,24 @@ export default async function seed(postgres) {
              VALUES ($1, $2, NOW())
              ON CONFLICT (id_user, id_doctor) DO NOTHING`,
             [userResult.rows[0].id, doctorResult.rows[0].id]
+        )
+    }
+
+    for (const pet of pets) {
+        const userResult = await postgres.query(
+            'SELECT id FROM users WHERE email = $1',
+            [pet.userEmail]
+        )
+        if (userResult.rows.length === 0) {
+            throw new Error(`Usuário não encontrado: ${pet.userEmail}`)
+        }
+        await postgres.query(
+            `INSERT INTO pets (id_user, name, species, breed, created_at, updated_at)
+             SELECT $1, $2, $3, $4, NOW(), NOW()
+             WHERE NOT EXISTS (
+               SELECT 1 FROM pets WHERE id_user = $1 AND name = $2
+             )`,
+            [userResult.rows[0].id, pet.name, pet.species, pet.breed]
         )
     }
 }
