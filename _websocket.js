@@ -9,7 +9,9 @@ import redis from './database/connections/redis.js'
 import ChatService from './app/Services/ChatService.js'
 import PresenceService from './app/Services/PresenceService.js'
 import TokenService from './app/Services/TokenService.js'
+import { Gauge } from 'prom-client'
 import { parseCookies } from './utils/cookies.js'
+import { register } from './utils/metrics.js'
 import loadEvents from './utils/loadEvents.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -33,8 +35,26 @@ if (events.size === 0) {
     console.warn('Atenção: nenhum Event encontrado em app/Events')
 }
 
-const httpServer = createServer()
+// /metrics é só para o Prometheus (o Nginx só repassa /socket.io/ para cá)
+const httpServer = createServer(async (request, response) => {
+    if (request.url === '/metrics') {
+        response.setHeader('Content-Type', register.contentType)
+        response.end(await register.metrics())
+        return
+    }
+    response.statusCode = 404
+    response.end()
+})
 const io = new Server(httpServer, { serveClient: false })
+
+new Gauge({
+    name: 'websocket_connections',
+    help: 'Conexões websocket abertas neste servidor',
+    registers: [register],
+    collect() {
+        this.set(io.engine.clientsCount)
+    }
+})
 
 await rabbit.connect()
 

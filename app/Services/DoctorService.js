@@ -7,6 +7,16 @@ import { getPagination, buildPaginated } from "../../utils/pagination.js"
 const include = [{ model: SpecialtyModel, as: "specialty" }]
 
 const DoctorService = {
+    /** Versão enxuta do veterinário, para quem não precisa de timestamps (ex.: Tools do MCP). */
+    summarize(doctor) {
+        return {
+            id: doctor.id,
+            nome: doctor.name,
+            crmv: doctor.crmv,
+            especialidade: doctor.specialty?.name ?? null
+        }
+    },
+
     async list(query) {
         const { page, limit, offset } = getPagination(query)
         const { rows, count } = await DoctorModel.findAndCountAll({

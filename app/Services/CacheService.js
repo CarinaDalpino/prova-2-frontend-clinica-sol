@@ -1,5 +1,6 @@
 import redis from '../../database/connections/redis.js'
 import { getPagination } from '../../utils/pagination.js'
+import { cacheHits, cacheMisses } from '../../utils/metrics.js'
 
 /**
  * Cache-aside das listagens:
@@ -45,11 +46,13 @@ const CacheService = {
 
     /** Devolve { value, status } com status "HIT" ou "MISS". */
     async remember(key, loader) {
+        const entity = key.split(":")[1] ?? "unknown"
         const client = redis.getReadyClient()
         if (client) {
             const cached = await safely(() => client.get(key))
             const parsed = cached === null ? null : this.parse(cached)
             if (parsed !== null) {
+                cacheHits.inc({ entity })
                 return { value: parsed, status: 'HIT' }
             }
         }
@@ -57,6 +60,7 @@ const CacheService = {
         if (client) {
             await safely(() => client.set(key, JSON.stringify(value), { EX: TTL_SECONDS }))
         }
+        cacheMisses.inc({ entity })
         return { value, status: 'MISS' }
     },
 

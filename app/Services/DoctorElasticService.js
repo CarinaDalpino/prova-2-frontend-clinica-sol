@@ -92,10 +92,26 @@ async function searchIds(q, { page, limit }) {
         size: limit,
         track_total_hits: true,
         query: {
-            multi_match: {
-                query: q,
-                fields: ['name^2', 'crmv', 'specialty'],
-                fuzziness: 'AUTO:6,12' // tolera erro de digitação só em palavras longas (números e siglas ficam exatos)
+            bool: {
+                // 1) palavra inteira, tolerando erro de digitação ("dermatolgia")
+                // 2) palavra parcial, para quem ainda está digitando ("cardio")
+                should: [
+                    {
+                        multi_match: {
+                            query: q,
+                            fields: ['name^2', 'crmv', 'specialty'],
+                            fuzziness: 'AUTO:6,12' // só em palavras longas (números e siglas ficam exatos)
+                        }
+                    },
+                    {
+                        multi_match: {
+                            query: q,
+                            type: 'bool_prefix',
+                            fields: ['name^2', 'crmv', 'specialty']
+                        }
+                    }
+                ],
+                minimum_should_match: 1
             }
         }
     }, { validateStatus: (code) => code === 200 || code === 404 })

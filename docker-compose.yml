@@ -94,6 +94,8 @@ services:
         aliases:
           - nodeweb_host
       data-network:
+        aliases:
+          - nodeweb_host                   # o Prometheus (data-network) coleta o /metrics por este nome
 
   # ---------- NODE WEBSOCKET (ponte: fronteira + dados) ----------
   nodewebsocket-container:
@@ -121,6 +123,8 @@ services:
         aliases:
           - nodewebsocket_host
       data-network:
+        aliases:
+          - nodewebsocket_host             # o Prometheus coleta o /metrics por este nome
 
   # ---------- NODE COMMAND (efêmero: docker compose run --rm) ----------
   nodecommand-container:
@@ -169,6 +173,33 @@ services:
     networks:
       - data-network
 
+  # ---------- NODE MCP (ponte; a porta é o que a IA enxerga) ----------
+  nodemcp-container:
+    build:
+      context: .
+      dockerfile: docker/node/Dockerfile
+    command: node _mcp.js --transport=http --port=3003
+    env_file:
+      - .env
+      - .env.docker
+    environment: *node-environment
+    volumes:
+      - .:/app
+      - nodemodules-volume:/app/node_modules
+    ports:
+      - "127.0.0.1:3003:3003"              # http://localhost:3003/mcp (só este computador; o MCP não tem login)
+    depends_on:
+      postgres-container:
+        condition: service_healthy
+      elasticsearch-container:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      edge-network:
+        aliases:
+          - nodemcp_host
+      data-network:
+
   # ---------- WORKER save-message (só data-network): executa o SaveMessageJob ----------
   nodeworkersavemessage-container:
     build:
@@ -190,6 +221,48 @@ services:
     restart: unless-stopped
     networks:
       - data-network
+
+  # ---------- PROMETHEUS (só data-network, sem ports): busca as métricas ----------
+  prometheus-container:
+    image: prom/prometheus:v3.5.0
+    restart: unless-stopped
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-volume:/prometheus
+    depends_on:
+      - nodeweb-container
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/healthy"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      data-network:
+        aliases:
+          - prometheus_host
+
+  # ---------- GRAFANA (fronteira + dados): mostra os gráficos, lê o Prometheus ----------
+  grafana-container:
+    image: grafana/grafana:12.1.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/clinica-sol-observabilidade.json
+    ports:
+      - "3002:3000"
+    volumes:
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana-volume:/var/lib/grafana
+    depends_on:
+      prometheus-container:
+        condition: service_healthy
+    networks:
+      edge-network:
+        aliases:
+          - grafana_host
+      data-network:
 
   # ---------- POSTGRES (só data-network, sem ports) ----------
   postgres-container:
@@ -285,3 +358,5 @@ volumes:
   nodemodules-volume:
   rabbitmq-volume:
   elastic-volume:
+  prometheus-volume:
+  grafana-volume:

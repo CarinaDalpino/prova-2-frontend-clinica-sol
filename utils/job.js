@@ -1,4 +1,5 @@
 import rabbit from '../database/connections/rabbit.js'
+import { jobsDispatched } from './metrics.js'
 
 export function createJob({ name, handle }) {
     if (!name || typeof name !== 'string') {
@@ -14,6 +15,7 @@ export function createJob({ name, handle }) {
             throw new Error(`dispatch do ${name} precisa do nome da fila.`)
         }
         await rabbit.publish(queue, { job: name, payload })
+        jobsDispatched.inc({ job_name: name, queue })
     }
 
     return { name, handle, dispatch }

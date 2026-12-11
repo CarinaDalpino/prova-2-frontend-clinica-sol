@@ -30,19 +30,24 @@ const ChatService = {
         return user?.name ?? null
     },
 
-    /** Últimas mensagens da sala (da mais antiga para a mais nova). null = sem vínculo com a sala. */
+    /** Últimas mensagens da sala, da mais antiga para a mais nova (sem checar vínculo: quem chama decide). */
+    async recentMessages(roomId, limit = HISTORY_LIMIT) {
+        const rows = await MessageModel.findAll({
+            where: { id_doctor: roomId },
+            include: [{ model: UserModel, as: "user", attributes: ["id", "name"] }],
+            order: [["created_at", "DESC"], ["id", "DESC"]],
+            limit
+        })
+        return rows.reverse().map(toMessage)
+    },
+
+    /** Histórico para o tutor logado. null = sem vínculo com a sala. */
     async listMessages(userId, roomId) {
         const isMember = await this.isMember(userId, roomId)
         if (!isMember) {
             return null
         }
-        const rows = await MessageModel.findAll({
-            where: { id_doctor: roomId },
-            include: [{ model: UserModel, as: "user", attributes: ["id", "name"] }],
-            order: [["created_at", "DESC"], ["id", "DESC"]],
-            limit: HISTORY_LIMIT
-        })
-        return rows.reverse().map(toMessage)
+        return this.recentMessages(roomId, HISTORY_LIMIT)
     },
 
     /** Chamado pelo SaveMessageJob (worker): quem grava no banco nunca é o websocket. */

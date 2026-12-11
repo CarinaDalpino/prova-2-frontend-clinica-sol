@@ -16,9 +16,14 @@ import swaggerUi from 'swagger-ui-express';
 import LoginController from '../app/Http/Controllers/LoginController.js';
 import AuthMiddleware from '../app/Http/Middlewares/AuthMiddleware.js';
 import ParseCookiesMiddleware from '../app/Http/Middlewares/ParseCookiesMiddleware.js';
+import MetricsMiddleware from '../app/Http/Middlewares/MetricsMiddleware.js';
+import MetricsController from '../app/Http/Controllers/MetricsController.js';
 import SwaggerDoc from '../app/Http/SwaggerDoc.js';
 
 const router = Router();
+
+/** Mede todas as requisições (Prometheus) */
+router.use(MetricsMiddleware);
 
 /**
  * Middleware para parsear requisições com Content-Type: application/json
@@ -52,6 +57,9 @@ router.use('/docs', swaggerUi.serve, swaggerUi.setup(SwaggerDoc()));
  * ROTAS DE API REST
  * ========================================
  */
+
+/** Métricas para o Prometheus (o Nginx bloqueia o acesso de fora) */
+router.get('/metrics', MetricsController);
 
 /** Login */
 router.post('/login', LoginController);
