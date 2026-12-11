@@ -20,7 +20,7 @@ export default (() => {
     const MAX_ATTEMPTS = 15
     const RETRY_DELAY_MS = 3000
 
-    // estado do processo (objeto const: nada de let)
+    // estado do processo, guardado num objeto constante
     const state = { connection: null, channel: null }
 
     const openConnection = async (attempt) => {
