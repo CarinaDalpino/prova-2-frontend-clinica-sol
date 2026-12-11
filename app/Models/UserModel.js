@@ -9,23 +9,19 @@ const UserModel = sequelize.define(
             primaryKey: true,
             autoIncrement: true
         },
-
         name: {
             type: DataTypes.TEXT,
             allowNull: false
         },
-
         email: {
             type: DataTypes.TEXT,
             allowNull: false,
             unique: true
         },
-
         password: {
             type: DataTypes.TEXT,
             allowNull: false
         },
-
         picture: {
             type: DataTypes.TEXT,
             allowNull: true
@@ -38,5 +34,11 @@ const UserModel = sequelize.define(
         updatedAt: 'updated_at'
     }
 )
+
+// A senha nunca sai em nenhuma resposta
+UserModel.prototype.toJSON = function () {
+    const { password, ...values } = this.get()
+    return values
+}
 
 export default UserModel

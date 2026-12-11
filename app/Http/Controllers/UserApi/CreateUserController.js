@@ -1,49 +1,28 @@
-import UserModel from "../../../Models/UserModel.js";
-import bcrypt from "bcrypt";
+import UserService from "../../../Services/UserService.js"
 
 export default async function CreateUserController(request, response) {
     try {
-        const { name, email, password } = request.body;
-
-        const error = [];
-
+        const { name, email, password } = request.body
+        const errors = []
         if (!name) {
-            error.push("name obrigatório!");
+            errors.push("name obrigatório!")
         }
-
         if (!email) {
-            error.push("email obrigatório!");
+            errors.push("email obrigatório!")
         }
-
         if (!password) {
-            error.push("password obrigatório!");
+            errors.push("password obrigatório!")
         }
-
-        if (error.length > 0) {
-            return response.status(400).json({ error: error });
+        if (errors.length > 0) {
+            return response.status(400).json({ error: errors })
         }
-
-        // Criptografa a senha com bcrypt (salt rounds: 10)
-        const hashedPassword = await bcrypt.hash(password, 10);
-
-        const user = await UserModel.create({
-            name: name,
-            email: email,
-            password: hashedPassword
-        });
-
-        return response.status(201).json(user);
+        const user = await UserService.create({ name, email, password })
+        return response.status(201).json(user)
     } catch (error) {
-        console.error(error);
-
+        console.error(error)
         if (error.name === "SequelizeUniqueConstraintError") {
-            return response.status(409).json({
-                error: error.errors[0].message
-            });
+            return response.status(409).json({ error: "Email already exists" })
         }
-
-        return response.status(500).json({
-            error: "Internal server error"
-        });
+        return response.status(500).json({ error: "Internal server error" })
     }
 }

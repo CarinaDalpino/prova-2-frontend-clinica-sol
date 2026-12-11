@@ -11,8 +11,9 @@ import ListFilesController from '../app/Http/Controllers/ListFilesController.js'
 import GetFileController from '../app/Http/Controllers/GetFileController.js';
 import Return404Controller from '../app/Http/Controllers/Return404Controller.js';
 import userRouter from './apis/userRouter.js';
-import addressRouter from './apis/addressRouter.js';
-import courseRouter from './apis/courseRouter.js';
+import specialtyRouter from './apis/specialtyRouter.js';
+import doctorRouter from './apis/doctorRouter.js';
+import CreateUserController from '../app/Http/Controllers/UserApi/CreateUserController.js';
 import fileUpload from 'express-fileupload';
 import swaggerUi from 'swagger-ui-express';
 import LoginController from '../app/Http/Controllers/LoginController.js';
@@ -73,14 +74,17 @@ router.use('/docs', swaggerUi.serve, swaggerUi.setup(SwaggerDoc()));
 /** Login */
 router.post('/login', LoginController);
 
+/** Cadastro público (sem token) */
+router.post('/users', CreateUserController);
+
 /** Router para usuários */
 router.use("/users", AuthMiddleware, userRouter);
 
-/** Router para endereços */
-router.use("/addresses", AuthMiddleware, addressRouter);
+/** Router para especialidades */
+router.use("/specialties", AuthMiddleware, specialtyRouter);
 
-/** Router para cursos */
-router.use("/courses", AuthMiddleware, courseRouter);
+/** Router para veterinários */
+router.use("/doctors", AuthMiddleware, doctorRouter);
 
 /**
  * Fallback 404 para requisições não encontradas

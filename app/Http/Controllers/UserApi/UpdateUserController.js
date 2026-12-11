@@ -1,47 +1,21 @@
-import UserModel from "../../../Models/UserModel.js";
-import bcrypt from "bcrypt";
+import UserService from "../../../Services/UserService.js"
 
 export default async function UpdateUserController(request, response) {
     try {
-        const { id } = request.params;
-        const { name, email, password } = request.body;
-
+        const { name, email, password } = request.body
         if (!name || !email) {
-            return response.status(400).json({
-                error: "Name and email are required"
-            });
+            return response.status(400).json({ error: "Name and email are required" })
         }
-
-        const user = await UserModel.findByPk(id);
-
+        const user = await UserService.update(request.params.id, { name, email, password })
         if (!user) {
-            return response.status(404).json({
-                error: "User not found"
-            });
+            return response.status(404).json({ error: "User not found" })
         }
-
-        user.name = name;
-        user.email = email;
-
-        // Se password foi fornecido, criptografa e atualiza
-        if (password) {
-            user.password = await bcrypt.hash(password, 10);
-        }
-
-        await user.save();
-
-        return response.json(user);
+        return response.json(user)
     } catch (error) {
-        console.error(error);
-
+        console.error(error)
         if (error.name === "SequelizeUniqueConstraintError") {
-            return response.status(409).json({
-                error: "Email already exists"
-            });
+            return response.status(409).json({ error: "Email already exists" })
         }
-
-        return response.status(500).json({
-            error: "Internal server error"
-        });
+        return response.status(500).json({ error: "Internal server error" })
     }
 }

@@ -17,7 +17,7 @@ export default function DocSwaggerController() {
         info: {
             title: 'API Documentation',
             version: '1.0.0',
-            description: 'Documentação unificada dos recursos User, Course, Address e Login'
+            description: 'Documentação unificada dos recursos User e Login'
         },
         tags: [],
         paths: {},
