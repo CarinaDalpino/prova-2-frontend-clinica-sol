@@ -1,6 +1,6 @@
 /**
  * Arquivo principal de rotas da aplicação.
- * Define todas as rotas da API REST e servindo de arquivos estáticos.
+ * Define as rotas da API REST. Os arquivos estáticos (páginas compiladas pelo Vite) são servidos pelo Nginx.
  */
 
 import { Router } from 'express';
@@ -12,13 +12,11 @@ import doctorRouter from './apis/doctorRouter.js';
 import searchRouter from './apis/searchRouter.js';
 import CreateUserController from '../app/Http/Controllers/UserApi/CreateUserController.js';
 import fileUpload from 'express-fileupload';
-import swaggerUi from 'swagger-ui-express';
 import LoginController from '../app/Http/Controllers/LoginController.js';
 import AuthMiddleware from '../app/Http/Middlewares/AuthMiddleware.js';
 import ParseCookiesMiddleware from '../app/Http/Middlewares/ParseCookiesMiddleware.js';
 import MetricsMiddleware from '../app/Http/Middlewares/MetricsMiddleware.js';
 import MetricsController from '../app/Http/Controllers/MetricsController.js';
-import SwaggerDoc from '../app/Http/SwaggerDoc.js';
 
 const router = Router();
 
@@ -45,12 +43,6 @@ router.use(fileUpload());
 
 /** Lê o cabeçalho Cookie (auth_token) */
 router.use(ParseCookiesMiddleware);
-
-/**
- * Rota de documentação Swagger
- * Usa swagger-ui-express com o spec gerado pelo DocSwaggerController.
- */
-router.use('/docs', swaggerUi.serve, swaggerUi.setup(SwaggerDoc()));
 
 /**
  * ========================================
